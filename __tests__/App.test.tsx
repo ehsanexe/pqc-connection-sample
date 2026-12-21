@@ -24,7 +24,7 @@ jest.mock('react-native-pqc-connection', () => ({
         reason: status === 'unknown' ? 'http-error' : undefined,
       },
       isChecking: false,
-      refresh: () => {},
+      recheck: () => {},
     };
   },
 }));

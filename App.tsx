@@ -47,7 +47,7 @@ export default function App() {
 }
 
 function HostCard({ title, url }: { title: string; url?: string }) {
-  const { status, info, isChecking, refresh } = usePqcConnection(url);
+  const { status, info, isChecking, recheck } = usePqcConnection(url);
   const view = PRESENTATION[status];
   const meta = isChecking
     ? 'Probing…'
@@ -64,7 +64,7 @@ function HostCard({ title, url }: { title: string; url?: string }) {
         </View>
         <Pressable
           accessibilityRole="button"
-          onPress={refresh}
+          onPress={recheck}
           disabled={isChecking}
           style={[s.button, isChecking && s.buttonDisabled]}
         >

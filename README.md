@@ -3,7 +3,7 @@
 React Native 0.89 sample that adopts [`react-native-pqc-connection`](https://github.com/ehsanexe/react-native-pqc-connection) with one hook per URL and renders all three states:
 
 ```tsx
-const { status, info, isChecking, refresh } = usePqcConnection();
+const { status, info, isChecking, recheck } = usePqcConnection();
 // default: https://www.cloudflare.com/cdn-cgi/trace
 ```
 
