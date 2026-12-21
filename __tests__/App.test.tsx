@@ -7,21 +7,20 @@ jest.mock('react-native-safe-area-context', () => {
 });
 
 jest.mock('react-native-pqc-connection', () => ({
-  usePqcConnection: (host: string) => {
-    const status = host.includes('cloudflare')
+  usePqcConnection: (url: string = 'https://www.cloudflare.com/cdn-cgi/trace') => {
+    const status = url.includes('cloudflare')
       ? 'compatible'
-      : host.includes('genius')
+      : url.includes('genius')
         ? 'not-compatible'
         : 'unknown';
     return {
       status,
       info: {
-        host,
+        url,
         status,
         kex: status === 'compatible' ? 'X25519MLKEM768' : status === 'not-compatible' ? 'X25519' : null,
         tls: status === 'compatible' ? 'TLSv1.3' : status === 'not-compatible' ? 'TLSv1.2' : null,
         checkedAt: status === 'unknown' ? null : '2026-12-21T00:00:00.000Z',
-        source: host + '/cdn-cgi/trace',
         reason: status === 'unknown' ? 'http-error' : undefined,
       },
       isChecking: false,
@@ -32,12 +31,15 @@ jest.mock('react-native-pqc-connection', () => ({
 
 import App from '../App';
 
-test('renders all three states from the hook', async () => {
+test('uses the default Cloudflare URL and renders all three states', async () => {
   let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
   await ReactTestRenderer.act(() => {
     renderer = ReactTestRenderer.create(<App />);
   });
   const text = JSON.stringify(renderer!.toJSON());
+  expect(text).toContain('https://www.cloudflare.com/cdn-cgi/trace');
+  expect(text).toContain('https://www.genius.com/cdn-cgi/trace');
+  expect(text).toContain('https://github.com/cdn-cgi/trace');
   expect(text).toContain('PQC compatible');
   expect(text).toContain('Not compatible');
   expect(text).toContain('Unknown');

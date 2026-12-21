@@ -3,10 +3,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { usePqcConnection, type PqcStatus } from 'react-native-pqc-connection';
 
-const TARGETS = [
-  { title: 'Cloudflare trace (public)', host: 'https://www.cloudflare.com' },
-  { title: 'TLS 1.2-only host (public)', host: 'https://www.genius.com' },
-  { title: 'No trace endpoint', host: 'https://github.com' },
+const TARGETS: { title: string; url?: string }[] = [
+  // No URL: usePqcConnection() probes Cloudflare's trace endpoint by default.
+  { title: 'Cloudflare trace (default)' },
+  { title: 'TLS 1.2-only host (public)', url: 'https://www.genius.com/cdn-cgi/trace' },
+  { title: 'No trace endpoint', url: 'https://github.com/cdn-cgi/trace' },
 ];
 
 const PRESENTATION: Record<PqcStatus, { label: string; detail: string; color: string }> = {
@@ -34,10 +35,10 @@ export default function App() {
         <ScrollView contentContainerStyle={s.content}>
           <Text style={s.title}>PQC connection type</Text>
           <Text style={s.subtitle}>
-            One usePqcConnection() hook per host. Unknown until a probe confirms the group.
+            One usePqcConnection() hook per URL. Defaults to Cloudflare; unknown until a probe confirms the group.
           </Text>
           {TARGETS.map(target => (
-            <HostCard key={target.host} title={target.title} host={target.host} />
+            <HostCard key={target.title} title={target.title} url={target.url} />
           ))}
         </ScrollView>
       </SafeAreaView>
@@ -45,13 +46,13 @@ export default function App() {
   );
 }
 
-function HostCard({ title, host }: { title: string; host: string }) {
-  const { status, info, isChecking, refresh } = usePqcConnection(host);
+function HostCard({ title, url }: { title: string; url?: string }) {
+  const { status, info, isChecking, refresh } = usePqcConnection(url);
   const view = PRESENTATION[status];
   const meta = isChecking
     ? 'Probing…'
     : status === 'unknown'
-      ? `reason=${info.reason ?? 'unknown'} · error=${info.error ?? 'none'} · probe=${info.source ?? 'none'}`
+      ? `reason=${info.reason ?? 'unknown'}${info.error ? ` · ${info.error}` : ''}`
       : `kex=${info.kex} · ${info.tls ?? 'TLS ?'} · ${info.checkedAt}`;
 
   return (
@@ -59,7 +60,7 @@ function HostCard({ title, host }: { title: string; host: string }) {
       <View style={s.headerRow}>
         <View style={s.headerText}>
           <Text style={s.cardTitle}>{title}</Text>
-          <Text selectable style={s.host}>{host}</Text>
+          <Text selectable style={s.url}>{info.url}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -97,7 +98,7 @@ const s = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   headerText: { flex: 1, gap: 2 },
   cardTitle: { fontSize: 16, fontWeight: '700', color: '#111827' },
-  host: { fontSize: 12, color: '#1D3A8A' },
+  url: { fontSize: 12, color: '#1D3A8A' },
   button: { paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: '#1D3A8A' },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
