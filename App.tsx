@@ -1,14 +1,11 @@
 import React from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { usePqcConnection, type PqcStatus } from 'react-native-pqc-connection';
 
-// Android emulators reach the host machine at 10.0.2.2; iOS simulators share localhost.
-const LOCAL_CLASSICAL = Platform.OS === 'android' ? 'https://10.0.2.2:8443' : 'https://localhost:8443';
-
 const TARGETS = [
   { title: 'Cloudflare trace (public)', host: 'https://www.cloudflare.com' },
-  { title: 'Classical-only server (local)', host: LOCAL_CLASSICAL },
+  { title: 'TLS 1.2-only host (public)', host: 'https://www.genius.com' },
   { title: 'No trace endpoint', host: 'https://github.com' },
 ];
 

@@ -10,7 +10,7 @@ jest.mock('react-native-pqc-connection', () => ({
   usePqcConnection: (host: string) => {
     const status = host.includes('cloudflare')
       ? 'compatible'
-      : host.includes('8443')
+      : host.includes('genius')
         ? 'not-compatible'
         : 'unknown';
     return {
@@ -19,7 +19,7 @@ jest.mock('react-native-pqc-connection', () => ({
         host,
         status,
         kex: status === 'compatible' ? 'X25519MLKEM768' : status === 'not-compatible' ? 'X25519' : null,
-        tls: status === 'unknown' ? null : 'TLSv1.3',
+        tls: status === 'compatible' ? 'TLSv1.3' : status === 'not-compatible' ? 'TLSv1.2' : null,
         checkedAt: status === 'unknown' ? null : '2026-12-21T00:00:00.000Z',
         source: host + '/cdn-cgi/trace',
         reason: status === 'unknown' ? 'http-error' : undefined,

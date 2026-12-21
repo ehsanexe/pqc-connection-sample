@@ -14,49 +14,47 @@ import { usePqcConnection } from 'react-native-pqc-connection';
 
 plus the Android `System.setProperty("jdk.tls.namedGroups", ...)` line in `android/app/src/main/java/com/pqcpoc/MainApplication.kt` (same as the POC).
 
+All three cards call public HTTPS hosts — there is no local server, no custom CA, and no debug network-security config to set up.
+
 ## What the three cards show
 
 | Card | Host | Expected |
 | --- | --- | --- |
-| Cloudflare trace (public) | `https://www.cloudflare.com` | `compatible` on iOS 26+ (X25519MLKEM768); `not-compatible` on iOS 18 / Android 16 emulator (X25519) |
-| Classical-only server (local) | `https://10.0.2.2:8443` (Android) / `https://localhost:8443` (iOS) | Always `not-compatible` (X25519): `openssl s_server` restricted to `-groups X25519` |
-| No trace endpoint | `https://github.com` | Always `unknown` (reason `http-error`: 404 HTML, no `kex`) |
+| Cloudflare trace (public) | `https://www.cloudflare.com` | `compatible` on hybrid-capable platforms (iOS 26+, newer Conscrypt) with `X25519MLKEM768`; `not-compatible` on iOS 18 / Android 16 emulator (`X25519`, a real classical fallback) |
+| TLS 1.2-only host (public) | `https://www.genius.com` | Always `not-compatible` (`X25519`, `TLSv1.2`): a real public Cloudflare-proxied host with TLS 1.3 disabled, so it refuses hybrid key exchange and falls back to classical even for hybrid-capable clients |
+| No trace endpoint | `https://github.com` | Always `unknown` (reason `http-error`: `/cdn-cgi/trace` returns 404 HTML, so there is no `kex`) |
 
 Screenshots in [`screenshots/`](screenshots):
 
-- `ios-27.0-all-three-states.png` — compatible + not-compatible + unknown on one screen.
+- `ios-27.0-all-three-states.png` — compatible (`cloudflare.com`) + not-compatible (`genius.com`) + unknown (`github.com`) on one screen.
 - `ios-26.5-all-three-states.png` — same on iOS 26.5.
-- `ios-18.0-classical-fallback.png` — Cloudflare really falls back to classical X25519 (`not-compatible`).
-- `android-16-classical-fallback.png` — Android 16 emulator (Conscrypt `360527520`, no ML-KEM group even with the property) also really falls back to X25519.
+- `ios-18.0-classical-fallback.png` — Cloudflare really falls back to classical X25519 (`not-compatible`) because iOS 18 does not offer ML-KEM; the `genius.com` card is also `not-compatible` (TLS 1.2).
+- `android-16-classical-fallback.png` — Android 16 emulator (Conscrypt `360527520`, no ML-KEM group even with the property) also really falls back to X25519 on Cloudflare.
 
 ## Run it
 
-1. Start the local classical-only probe server from the library checkout (port 8443):
+1. Install JS dependencies (the library comes straight from GitHub):
 
    ```sh
-   node ../react-native-pqc-connection/examples/classical-probe-server/start.mjs --port 8443
+   npm install
    ```
 
-   This generates a dev CA at `../react-native-pqc-connection/examples/classical-probe-server/certs/ca.pem`.
-   The sample already ships that CA as `android/app/src/debug/res/raw/pqc_local_ca.pem` and trusts it in **debug builds only** via `android/app/src/debug/res/xml/network_security_config.xml`.
-   If you regenerate the CA (delete `certs` and restart the server), copy the new `ca.pem` there again. The checked-in certs are dev-only test fixtures.
+   For iOS, run `cd ios && pod install` after `npm install` if `Pods/` is missing.
 
-2. Install JS dependencies (the library comes straight from GitHub):
-
-   ```sh
-   cd ../pqc-connection-sample && npm install
-   ```
-
-3. Start Metro, then run a platform:
+2. Start Metro:
 
    ```sh
    npm start
-   npm run android   # emulator; 10.0.2.2 reaches the host machine
-   npm run ios       # simulator; trust the CA first:
-   # xcrun simctl keychain booted add-root-cert ../react-native-pqc-connection/examples/classical-probe-server/certs/ca.pem
    ```
 
-   For iOS remember `cd ios && pod install` after `npm install` if `Pods/` is missing.
+3. In another terminal, run a platform:
+
+   ```sh
+   npm run android   # Android emulator/device
+   npm run ios       # iOS simulator
+   ```
+
+   An Android emulator reaches Metro through `adb reverse tcp:8081 tcp:8081` (or `adb reverse` added automatically by `run-android`). No other setup is needed.
 
 4. Unit test the sample:
 
@@ -66,6 +64,6 @@ Screenshots in [`screenshots/`](screenshots):
 
 ## Notes
 
-- The local classical server only matters for the second card. Without it that card is `unknown` (`network-error`) — the library never guesses.
-- `android/app/src/debug/...` files are debug-only; a release build would need its own trust/network configuration if you keep a local test server.
-- The Android emulator used here exposes Conscrypt `360527520`, which has no ML-KEM named group, so the property does not produce hybrid on that image. On devices with a newer Conscrypt APEX the same code negotiates `X25519MLKEM768` and the Cloudflare card becomes `compatible`. See the library README for details and limits.
+- **Why `genius.com`?** It is a genuine public server that still serves TLS 1.2 only on Cloudflare's edge. Probing it from a hybrid-capable client negotiates `X25519` (`tls=TLSv1.2`), so the sample can show `not-compatible` without any local test server. If that site ever turns on TLS 1.3, it will become `compatible` on capable devices; any other public Cloudflare-proxied host with TLS 1.3 disabled behaves the same way.
+- Everything is a real probe through the platform's default `fetch` stack: no mocked statuses, no certificate overrides, no pinning bypass. Live public hosts can be slow or unreachable; failures show `unknown` with a reason instead of guessing.
+- The Android emulator used here exposes Conscrypt `360527520`, which has no ML-KEM named group, so the `jdk.tls.namedGroups` property does not produce hybrid on that image. On devices with a newer Conscrypt APEX the same code negotiates `X25519MLKEM768` and the Cloudflare card becomes `compatible`. See the library README for details and limits.
