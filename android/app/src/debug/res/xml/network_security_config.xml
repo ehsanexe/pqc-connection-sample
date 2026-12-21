@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DEBUG ONLY: trusts the local classical-only demo server CA. -->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="true">
+    <trust-anchors>
+      <certificates src="@raw/pqc_local_ca" />
+      <certificates src="system" />
+    </trust-anchors>
+  </base-config>
+</network-security-config>

@@ -1,0 +1,46 @@
+import React from 'react';
+import ReactTestRenderer from 'react-test-renderer';
+
+jest.mock('react-native-safe-area-context', () => {
+  const { View } = require('react-native');
+  return { SafeAreaProvider: View, SafeAreaView: View };
+});
+
+jest.mock('react-native-pqc-connection', () => ({
+  usePqcConnection: (host: string) => {
+    const status = host.includes('cloudflare')
+      ? 'compatible'
+      : host.includes('8443')
+        ? 'not-compatible'
+        : 'unknown';
+    return {
+      status,
+      info: {
+        host,
+        status,
+        kex: status === 'compatible' ? 'X25519MLKEM768' : status === 'not-compatible' ? 'X25519' : null,
+        tls: status === 'unknown' ? null : 'TLSv1.3',
+        checkedAt: status === 'unknown' ? null : '2026-12-21T00:00:00.000Z',
+        source: host + '/cdn-cgi/trace',
+        reason: status === 'unknown' ? 'http-error' : undefined,
+      },
+      isChecking: false,
+      refresh: () => {},
+    };
+  },
+}));
+
+import App from '../App';
+
+test('renders all three states from the hook', async () => {
+  let renderer: ReactTestRenderer.ReactTestRenderer | undefined;
+  await ReactTestRenderer.act(() => {
+    renderer = ReactTestRenderer.create(<App />);
+  });
+  const text = JSON.stringify(renderer!.toJSON());
+  expect(text).toContain('PQC compatible');
+  expect(text).toContain('Not compatible');
+  expect(text).toContain('Unknown');
+  expect(text).toContain('X25519MLKEM768');
+  expect(text).toContain('X25519');
+});
